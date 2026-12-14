@@ -1,9 +1,9 @@
-
 from core.client import ask_llm
 from config import constants
 from core.shutdown import shutdown
 from rich.console import Console
 from rich.markdown import Markdown
+from core.blank_check import is_blank
 
 # Initialize the Console object
 console = Console()
@@ -13,6 +13,8 @@ def conversation():
     text = None
     while text is None or text.lower() not in constants.quiting:
         text = input("> ")
+        if is_blank(text):
+            continue
         if text.lower() in constants.quiting:
             console.print(f"[#4C566A]影: {shutdown()}[/#4C566A]")
             break
