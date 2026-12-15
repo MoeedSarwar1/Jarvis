@@ -10,9 +10,13 @@ console = Console()
 
 
 def conversation():
-    text = None
-    while text is None or text.lower() not in constants.quiting:
-        text = input("> ")
+    while True:
+        try:
+            text = input("> ")
+        except KeyboardInterrupt, EOFError:
+            console.print(f"[#4C566A]影: {shutdown()}[/#4C566A]")
+            break
+
         if is_blank(text):
             continue
         if text.lower() in constants.quiting:
