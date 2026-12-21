@@ -7,27 +7,23 @@ from core.error import error
 from config.logger import logger
 import json
 
-client = OpenAI(api_key=settings.openrouter_api_key,
-                base_url=settings.openrouter_base_url)
+client = OpenAI(api_key=settings.openrouter_api_key, base_url=settings.openrouter_base_url)
 
 if os.path.exists("conversation.json"):
-    with open("conversation.json", "r", encoding='utf-8', errors='replace') as f:
+    with open("conversation.json", "r", encoding="utf-8", errors="replace") as f:
         conversation = json.load(f)
 else:
-    conversation = [
-        {'role': 'system', 'content': SYSTEM_PROMPTS}
-    ]
+    conversation = [{"role": "system", "content": SYSTEM_PROMPTS}]
 
 
 def ask_llm(message: str) -> str:
     try:
-        conversation.append({'role': 'user', 'content': message})
+        conversation.append({"role": "user", "content": message})
         response = client.chat.completions.create(
-            model=settings.ai_model,
-            messages=conversation,
-            tools=TOOLS
+            model=settings.ai_model, messages=conversation, tools=TOOLS
         )
         if not response or not response.choices:
+            logger.error("the first request got an answer, but with no usable response")
             return error()
         msg = response.choices[0].message
 
@@ -39,14 +35,14 @@ def ask_llm(message: str) -> str:
             func = tool_dictionary[tool_name]
             result = func(**args)
             conversation.append(msg.model_dump())
-            conversation.append(
-                {'role': 'tool', 'tool_call_id': call.id, 'content': result})
+            conversation.append({"role": "tool", "tool_call_id": call.id, "content": result})
             response = client.chat.completions.create(
-                model=settings.ai_model,
-                messages=conversation,
-                tools=TOOLS
+                model=settings.ai_model, messages=conversation, tools=TOOLS
             )
             if not response or not response.choices:
+                logger.error(
+                    f"after running the tool {tool_name}, the model's next answer was empty"
+                )
                 return error()
             attempts += 1
 
@@ -55,8 +51,9 @@ def ask_llm(message: str) -> str:
         reply = msg.content
 
         if not reply:
+            logger.error("the model's final reply had no text")
             return error()
-        conversation.append({'role': 'assistant', 'content': reply})
+        conversation.append({"role": "assistant", "content": reply})
         with open("conversation.json", "w") as f:
             json.dump(conversation, f)
         return reply
