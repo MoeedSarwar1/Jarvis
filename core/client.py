@@ -18,9 +18,9 @@ else:
 
 def ask_llm(message: str) -> str:
     try:
-        conversation.append({"role": "user", "content": message})
+        working_copy = conversation + [{"role": "user", "content": message}]
         response = client.chat.completions.create(
-            model=settings.ai_model, messages=conversation, tools=TOOLS
+            model=settings.ai_model, messages=working_copy, tools=TOOLS
         )
         if not response or not response.choices:
             logger.error("the first request got an answer, but with no usable response")
@@ -34,10 +34,11 @@ def ask_llm(message: str) -> str:
             args = json.loads(call.function.arguments)
             func = tool_dictionary[tool_name]
             result = func(**args)
-            conversation.append(msg.model_dump())
-            conversation.append({"role": "tool", "tool_call_id": call.id, "content": result})
+            working_copy.append(msg.model_dump())
+            working_copy.append({"role": "tool", "tool_call_id": call.id, "content": result})
+
             response = client.chat.completions.create(
-                model=settings.ai_model, messages=conversation, tools=TOOLS
+                model=settings.ai_model, messages=working_copy, tools=TOOLS
             )
             if not response or not response.choices:
                 logger.error(
@@ -53,7 +54,7 @@ def ask_llm(message: str) -> str:
         if not reply:
             logger.error("the model's final reply had no text")
             return error()
-        conversation.append({"role": "assistant", "content": reply})
+        conversation[:] = working_copy + [{"role": "assistant", "content": reply}]
         with open("conversation.json", "w") as f:
             json.dump(conversation, f)
         return reply
