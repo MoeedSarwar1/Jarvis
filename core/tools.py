@@ -2,6 +2,16 @@ from datetime import datetime
 from pathlib import Path
 import pymupdf4llm
 import os
+import json
+
+
+def run_tool(name, arguments_json):
+    if name not in tool_dictionary:
+        return f"Error: unknown tool '{name}'"
+
+    tool = tool_dictionary[name]
+    args = json.loads(arguments_json)
+    return tool(**args)
 
 
 def get_time_date():
@@ -63,12 +73,8 @@ TOOLS = [
         "function": {
             "name": "get_time_date",
             "description": "It returns the time and date of the moment when asked",
-            "parameters": {
-                "type": "object",
-                "properties": {},
-                "required": []
-            }
-        }
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
     },
     {
         "type": "function",
@@ -80,12 +86,12 @@ TOOLS = [
                 "properties": {
                     "file_name": {
                         "type": "string",
-                        "description": "Name or path of the file to read"
+                        "description": "Name or path of the file to read",
                     },
                 },
-                "required": ["file_name"]
-            }
-        }
+                "required": ["file_name"],
+            },
+        },
     },
     {
         "type": "function",
@@ -97,12 +103,12 @@ TOOLS = [
                 "properties": {
                     "file_name": {
                         "type": "string",
-                        "description": "Name or path of the file to read"
+                        "description": "Name or path of the file to read",
                     },
                 },
-                "required": ["file_name"]
-            }
-        }
+                "required": ["file_name"],
+            },
+        },
     },
     {
         "type": "function",
@@ -114,26 +120,21 @@ TOOLS = [
                 "properties": {
                     "folder_name": {
                         "type": "string",
-                        "description": "Name or path of the file to read"
+                        "description": "Name or path of the file to read",
                     },
                 },
-                "required": ["folder_name"]
-            }
-        }
+                "required": ["folder_name"],
+            },
+        },
     },
     {
         "type": "function",
         "function": {
             "name": "get_home_directory",
             "description": "It returns the home directory",
-            "parameters": {
-                "type": "object",
-                "properties": {},
-                "required": []
-            }
-        }
+            "parameters": {"type": "object", "properties": {}, "required": []},
+        },
     },
-
 ]
 
 tool_dictionary = {
@@ -141,5 +142,5 @@ tool_dictionary = {
     "get_file_data": get_file_data,
     "get_folder_data": get_folder_data,
     "get_home_directory": get_home_directory,
-    "get_pdf_data": get_pdf_data
+    "get_pdf_data": get_pdf_data,
 }
